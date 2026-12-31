@@ -10,7 +10,9 @@
 <style>
 :root{--ink:#2a1747;--wall:#ffcb3d;--table:#ee8a2c;--paper:#fffaf0;--wood:#8a4517;--wood2:#6b3210;--c0:#6b3fc4;--c1:#d2371c;--c2:#1368c9;--g:34px}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none;touch-action:manipulation}
+body{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
 body{margin:0;color-scheme:light;color:var(--ink);font:500 17px/1.35 Fredoka,"Trebuchet MS",sans-serif;
  background:linear-gradient(var(--wall) 0 80%,var(--table) 80%) fixed;
  display:grid;grid-template:"top" auto "msg" auto "aba" minmax(430px,1fr) "ctl" auto/minmax(0,640px);justify-content:center;gap:8px;padding:10px 12px}
@@ -101,6 +103,13 @@ dialog div{display:flex;gap:8px}dialog div button{flex:1;background:#ffdf8a}dial
 }
 @media(max-width:700px){h1,#ops span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}header{flex-wrap:nowrap;gap:10px}#ops,#lvls{gap:4px}#ops{flex:3.4}#lvls{flex:5}#ops button,#lvls button{flex:1;width:auto;padding:0}}
 @media(max-width:560px){#msg{font-size:17px;min-height:80px;gap:10px;padding:8px 10px 8px 14px}#go{padding:0 10px}#ctl{gap:6px}#ctl button{padding:0 7px;min-width:44px;font-size:16px}#ctl .t{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+/* older iPhones: no separate translate/scale, and no real <dialog> */
+dialog:not([open]){display:none}
+dialog.plain{position:fixed;z-index:40;top:12%;left:0;right:0;margin:auto;box-shadow:0 0 0 200vmax #2a1747aa}
+@supports not (translate:1px){
+ .bead{transition:left .28s,top .28s,width .25s,height .25s}.bead.hot,.bead.grp{transition:none}#win.slow .bead{transition:left .9s ease-in-out,top .9s ease-in-out}
+ #lens{opacity:0}#lens.on{opacity:1}
+}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -200,17 +209,19 @@ const cols=NAME.map((n,c)=>{const d=document.createElement('div');d.className='c
 const els=[[],[],[]], rods=[[],[],[]];
 const centre=(c,s)=>{const w=cols[c].clientWidth;return S.cols[c].length<2?w/2:w*(s?.75:.25)};
 const wide=c=>{const w=cols[c].clientWidth;return S.cols[c].length<2?Math.min(w*.84,B*2.5):Math.min(w*.47,B*2.3)};
+const SLIDES=!!(window.CSS&&CSS.supports&&CSS.supports('translate','1px'));
+const put=(e,x,y)=>{if(SLIDES)e.style.translate=x+'px '+y+'px';else{e.style.left=x+'px';e.style.top=y+'px'}};
 const beadY=(st,i)=>i>=st.n-st.k?(st.n-1-i+.5)*B+4:H-(i+.5)*B-4;
 
 function sync(from){
  S.cols.forEach((sts,c)=>{
   while(els[c].length>sts.length)els[c].pop().forEach(e=>e.remove());
   sts.forEach((st,s)=>{
-   const L=els[c][s]||=[];
+   const L=els[c][s]||(els[c][s]=[]);
    while(L.length>st.n)L.pop().remove();
    while(L.length<st.n){
     const e=document.createElement('div');e.className='bead b'+c;e.textContent=VAL[c];
-    if(from&&from.c===c){e.style.translate=from.x+'px '+from.y+'px';e.style.scale=.3;e.style.zIndex=6;e.style.transitionDelay=(from.delay??L.length*45)+'ms';setTimeout(()=>{e.style.transitionDelay='';e.style.zIndex=''},from.delay?from.delay+300:900)}
+    if(from&&from.c===c){put(e,from.x,from.y);e.style.scale=.3;e.style.zIndex=6;e.style.transitionDelay=(from.delay||L.length*45)+'ms';setTimeout(()=>{e.style.transitionDelay='';e.style.zIndex=''},from.delay?from.delay+300:900)}
     cols[c].append(e);L.push(e);
    }
   });
@@ -228,7 +239,7 @@ function place(){
   const x=centre(c,s),w=wide(c);rods[c][s].style.left=x+'px';rods[c][s].className='rod'+(s&&!adding()?' x'+c:'');
   els[c][s].forEach((e,i)=>{
    e.style.width=w+'px';e.style.height=B*.95+'px';e.style.fontSize=Math.min(B*.6,w*.42)+'px';
-   e.style.translate=(x-w/2)+'px '+(beadY(st,i)-B/2)+'px';
+   put(e,x-w/2,beadY(st,i)-B/2);
    e.classList.toggle('gone',i>=st.n-st.k);
   });
  }));
@@ -321,7 +332,7 @@ function pack(c){
  const to=S.cols[c-1][0];to.n++;S.carry[c-1]++;measure();
  const x=centre(c-1,0)-wide(c-1)/2,y=beadY(to,to.n-1)-B/2,gap=cols[c-1].getBoundingClientRect().left-cols[c].getBoundingClientRect().left;
  burst();sync({c:c-1,x,y,delay:slow?750:230});
- away.forEach(e=>{e.classList.remove('hot','grp');e.style.zIndex=6;e.style.translate=(gap+x)+'px '+y+'px';e.style.scale=.5;setTimeout(()=>e.remove(),slow?950:300)});
+ away.forEach(e=>{e.classList.remove('hot','grp');e.style.zIndex=6;put(e,gap+x,y);e.style.scale=.5;setTimeout(()=>e.remove(),slow?950:300)});
  render('10 '+NAME[c]+'s made 1 '+NAME[c-1]+'. '+(left(c)?many(left(c),c)+(left(c)===1?' stays':' stay')+' here.':'No '+NAME[c]+'s stay here.'));
 }
 const cross=(c,s,i,at)=>adding()?pack(c):open(c,s,i,at);
@@ -374,7 +385,7 @@ async function showPack(c){
 async function showCarry(c){
  const me=run,st=S.cols[c][0],i=st.n-st.k-1,e=els[c][0][i],y=beadY(st,i),a=spot(c,0,y),b=spot(c+1,0,y);
  hand(a);await wait(600);if(me!==run)return;
- hand(b,900); $('win').classList.add('slow');e.classList.add('hot');e.style.translate=(centre(c,0)-e.offsetWidth/2+b[0]-a[0])+'px '+(y-B/2)+'px';
+ hand(b,900); $('win').classList.add('slow');e.classList.add('hot');put(e,centre(c,0)-e.offsetWidth/2+b[0]-a[0],y-B/2);
  await wait(1000);if(me!==run)return;
  $('win').classList.remove('slow');open(c,0,i,{x:b[0],y:b[1]});await wait(900);if(me===run)handOff();
 }
@@ -396,7 +407,7 @@ function nudge(){
 function lens(c,n,x,y){
  const l=$('lens');clearTimeout(lensT);l.className='b'+c+' on';
  l.innerHTML=VAL[c]*n+(n===1&&c<2?'<i>'+'<u></u>'.repeat(10)+'</i>':'');
- l.style.translate=Math.max(56,Math.min(innerWidth-56,x))+'px '+Math.max(52,y-B/2-66)+'px';
+ put(l,Math.max(56,Math.min(innerWidth-56,x)),Math.max(52,y-B/2-66));
 }
 const lensOff=()=>{lensT=setTimeout(()=>$('lens').classList.remove('on'),350)};
 function grab(c,ev){
@@ -411,9 +422,19 @@ function lift(){
  return free?L.slice(i,m):L.slice(m,i+1);
 }
 function endDrag(){els.flat(2).forEach(e=>e.classList.remove('hot','grp'));cols.forEach(d=>d.classList.remove('over'));lensOff();drag=null}
+/* Touching a bead during the lesson stops the lesson, and the child carries on with the same beads. */
+function takeOver(){
+ if(S.won){back?start(...back):fresh();return false}
+ run++;demo=0;busy=false;$('win').classList.remove('slow');handOff();look();endDrag();place();render();return true;
+}
+/* iPhone: keep the page still under the finger, or it scrolls and drops the bead. */
+for(const t of['touchstart','touchmove'])$('win').addEventListener(t,ev=>{if(ev.cancelable)ev.preventDefault()},{passive:false});
+document.addEventListener('touchstart',()=>{},{passive:true});
 cols.forEach((d,c)=>{
  d.addEventListener('pointerdown',ev=>{
-  if(drag||ev.button||demo)return;
+  if(ev.button)return;
+  if(drag){if(drag.mode&&!ev.isPrimary)return;endDrag();place()} // a resting hand, or a finger whose lifting we never heard of
+  if(demo&&!takeOver())return;
   arm();handOff();
   const g=grab(c,ev);if(!g){render();return}
   const st=S.cols[c][g.s];
@@ -427,16 +448,16 @@ cols.forEach((d,c)=>{
   const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y,st=S.cols[c][drag.s],hot=els[c][drag.s][drag.i],w=d.clientWidth,dir=adding()?-1:1,next=cols[c+dir];
   if(!drag.mode&&Math.hypot(dx,dy)<9)return;
   if(drag.free&&next&&!S.won&&(dir*dx>Math.abs(dy)&&(!drag.mode||dir*dx>w*.4))&&drag.mode!=='carry'){place();drag.mode='carry';lift().forEach(e=>e.classList.remove('grp'))}
-  drag.mode||='slide';
+  if(!drag.mode)drag.mode='slide';
   const x0=centre(c,drag.s)-hot.offsetWidth/2,y0=beadY(st,drag.i)-B/2;
   if(drag.mode==='carry'){
-   hot.classList.add('hot');hot.style.translate=(x0+dx)+'px '+(y0+dy)+'px';
+   hot.classList.add('hot');put(hot,x0+dx,y0+dy);
    next.classList.toggle('over',reached(c,ev.clientX));
    lens(c,adding()&&left(c)>9?10:1,ev.clientX,ev.clientY);return;
   }
   drag.by=drag.free?adding()?0:Math.max(0,Math.min(slack(st),-dy)):Math.max(0,Math.min(slack(st),dy));
   const group=lift(),first=drag.free?drag.i:st.n-st.k;
-  group.forEach((e,j)=>{if(e!==hot)e.classList.add('grp');e.style.translate=x0+'px '+(beadY(st,first+j)-B/2+(drag.free?-drag.by:drag.by))+'px'});
+  group.forEach((e,j)=>{if(e!==hot)e.classList.add('grp');put(e,x0,beadY(st,first+j)-B/2+(drag.free?-drag.by:drag.by))});
   lens(c,group.length,ev.clientX,ev.clientY);
  });
  d.addEventListener('pointerup',ev=>{
@@ -446,10 +467,10 @@ cols.forEach((d,c)=>{
   if(g.mode==='slide'&&g.by<Math.min(30,slack(st)*.4))return place();
   (g.free?take:giveBack)(c,g.s,g.mode?n:1);
  });
- d.addEventListener('pointercancel',()=>{if(drag){endDrag();place()}});
+ for(const t of['pointercancel','lostpointercapture'])d.addEventListener(t,ev=>{if(drag&&drag.id===ev.pointerId){endDrag();place()}});
  d.addEventListener('keydown',ev=>{
   if(demo)return;handOff();
-  const s=S.cols[c].findIndex(q=>q.n>q.k),k=S.cols[c].findLastIndex(q=>q.k>0);
+  const s=S.cols[c].findIndex(q=>q.n>q.k),k=S.cols[c].map(q=>q.k>0).lastIndexOf(true);
   if(ev.key==='ArrowUp'&&!adding())s<0?render():take(c,s,1);
   else if(ev.key==='ArrowDown')k<0||giveBack(c,k,1);
   else if(ev.key==='ArrowRight'&&c<2&&!adding())open(c);
@@ -463,7 +484,7 @@ cols.forEach((d,c)=>{
 let ac;
 function beep(f,t,len,type){
  if(!P.sound)return;
- try{ac||=new(window.AudioContext||webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),z=ac.currentTime+t;
+ try{if(!ac)ac=new(window.AudioContext||webkitAudioContext)();if(ac.state!=='running')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),z=ac.currentTime+t;
  o.type=type||'triangle';o.frequency.setValueAtTime(f,z);g.gain.setValueAtTime(.18,z);g.gain.exponentialRampToValueAtTime(.001,z+len);o.connect(g).connect(ac.destination);o.start(z);o.stop(z+len)}catch(e){}
 }
 const clack=c=>beep([300,420,560][c],0,.08), burst=()=>{for(let i=0;i<10;i++)beep(420+i*45,i*.045,.07)}, tune=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.1+i*.12,.25));
@@ -496,14 +517,16 @@ $('form').onsubmit=ev=>{
  else if(+b===0)$('err').textContent=(ownOp==='add'?'Add':'Take away')+' at least 1.';
  else{$('dlg').close();start(ownOp,+a,+b,true)}
 };
-const ro=new ResizeObserver(()=>{if(S&&!drag)place()});ro.observe($('win'));
+const refit=()=>{if(S&&!drag)place()};
+if(window.ResizeObserver)new ResizeObserver(refit).observe($('win'));else addEventListener('resize',refit);
+if(!$('dlg').showModal){const d=$('dlg');d.className='plain';d.showModal=()=>d.setAttribute('open','');d.close=()=>d.removeAttribute('open')}
 
 const boot=d=>{
  if(d&&d.S&&d.S.carry){start(d.S.op,d.S.a,d.S.b,d.S.own);S=d.S;hist=d.hist||[];sync();render()}else fresh();
 };
-const hot=window.claude?.hot;
-hot?.snapshot?.(()=>demo?{}:{S,hist});
-hot?.ready?hot.ready(boot):boot(hot?.data);
+const hot=window.claude&&window.claude.hot||{};
+if(hot.snapshot)hot.snapshot(()=>demo?{}:{S,hist});
+hot.ready?hot.ready(boot):boot(hot.data);
 }
 </script>
 </body>
