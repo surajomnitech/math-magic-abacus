@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Math magic abacus</title>
+<meta name="claude:search" content="An addition and subtraction game for young children, played on a wooden abacus with three rods: hundreds, tens and ones. The child slides big numbered beads down to add and up to take away, carries ten ones across to make a ten, and opens a ten into ten ones when there are not enough. Short lessons with a moving hand, five levels, a mixed mode and a box for your own sum. Also known as a counting frame, carrying, borrowing or regrouping practice.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+:root{--ink:#2a1747;--wall:#ffcb3d;--table:#ee8a2c;--paper:#fffaf0;--wood:#8a4517;--wood2:#6b3210;--c0:#6b3fc4;--c1:#d2371c;--c2:#1368c9;--g:34px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;color:var(--ink);font:500 17px/1.35 Fredoka,"Trebuchet MS",sans-serif;
+ background:linear-gradient(var(--wall) 0 80%,var(--table) 80%) fixed;
+ display:grid;grid-template:"top" auto "msg" auto "aba" minmax(430px,1fr) "ctl" auto/minmax(0,640px);justify-content:center;gap:8px;padding:10px 12px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:14px;background:var(--paper);padding:0 14px;box-shadow:0 3px 0 #0003}
+button:active{translate:0 2px;box-shadow:0 1px 0 #0003}
+:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-5px}
+
+header{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+h1{font-size:20px;line-height:1.1;font-weight:600;margin:0;flex:1}
+#ops,#lvls{display:flex;gap:6px}
+#ops button{font-size:22px;font-weight:600;white-space:nowrap;padding:0 12px}#ops span{font-size:17px;font-weight:500}
+#ops button[aria-pressed=true],#sign button[aria-pressed=true]{background:var(--ink);color:#fff}
+#lvls button{width:46px;padding:0;font-size:20px;font-weight:600;line-height:1}
+#lvls button[aria-pressed=true]{background:var(--ink);color:#fff}
+#lvls i{display:flex;gap:2px;justify-content:center;margin-top:4px}
+#lvls u{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.25}
+#lvls u.on{opacity:1}
+
+#msg{grid-area:msg;margin:0;background:#fff;border-radius:18px;padding:8px 16px;min-height:72px;display:flex;align-items:center;gap:14px;font-size:19px;line-height:1.25}
+
+#say{margin:0;flex:1}
+#go{flex:none;background:#ffdf8a;font-size:17px}
+#go.next{background:var(--ink);color:#fff}#go.wait{background:#d9d3e2;color:#5d5170}
+#hand{position:fixed;z-index:30;left:-25px;top:-4px;width:52px;height:60px;fill:#fff;stroke:var(--ink);stroke-width:3;pointer-events:none;opacity:0;transition:opacity .2s;filter:none}
+#hand.on{opacity:1}
+.look{box-shadow:0 0 0 5px var(--c2)!important;z-index:2;position:relative}
+#frame{grid-area:aba;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;background:linear-gradient(90deg,var(--wood2),var(--wood) 6% 94%,var(--wood2));border-radius:22px;padding:8px;box-shadow:0 8px 0 #0003;user-select:none;-webkit-user-select:none}
+.r{display:grid;grid-template-columns:var(--g) repeat(3,minmax(0,1fr)) 6px}
+.plate{background:var(--paper);border-radius:14px;padding:4px 0;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.plate.r>*{display:flex;align-items:baseline;justify-content:center;gap:5px;font-size:34px;line-height:1.15;white-space:nowrap}
+.plate s{font-size:22px;color:#8b7f9b;text-decoration-thickness:3px}
+.plate small{font-size:15px;font-weight:500}
+.plate .up{font-size:20px;font-weight:600;color:var(--c1);align-self:flex-start}
+.names{color:#fff;text-align:center;padding:5px 0;font-size:17px}
+#win{background:#fff0c2;border-radius:10px;box-shadow:inset 0 5px 0 #0002;position:relative}
+.col{position:relative;touch-action:none;cursor:grab;border-radius:10px}
+.col.now{background:#fffc}
+.col.over{background:#1368c933}
+.rod{position:absolute;top:0;bottom:0;width:8px;margin-left:-4px;border-radius:4px;background:linear-gradient(90deg,#8d8794,#e4e0ea 45%,#8d8794)}
+.rod.x1{background:var(--c0)}.rod.x2{background:var(--c1)}
+.bead{position:absolute;left:0;top:0;display:grid;place-items:center;border-radius:46%/50%;color:#fff;font-weight:600;line-height:1;
+ background:radial-gradient(ellipse at 38% 18%,#fff9 0 8%,#fff0 34%),linear-gradient(#0000 55%,#0003),var(--c);transition:translate .28s cubic-bezier(.3,1.3,.6,1),scale .15s,width .25s,height .25s}
+.b0{--c:var(--c0)}.b1{--c:var(--c1)}.b2{--c:var(--c2)}
+.bead.gone{background:#fff;color:var(--c);box-shadow:inset 0 0 0 3px var(--c)}
+.bead.grp{scale:1.1;z-index:3;transition:scale .15s}
+.bead.hot{scale:1.4;z-index:5;transition:scale .15s}
+.bead.hop{animation:hop .5s}
+#win.slow .bead{transition:translate .9s ease-in-out,scale .15s}
+@media(hover:hover){.bead:hover{scale:1.35;z-index:4}.bead:hover+.bead,.bead:has(+.bead:hover){scale:1.12;z-index:3}}
+@keyframes hop{40%{transform:translateY(-14px)}}
+.foot{padding:7px 0;align-items:center;color:#fff}
+.open{margin:0 5px;padding:0 4px;background:#ffdf8a;color:var(--ink);white-space:nowrap}
+.open:not(.ask){visibility:hidden}
+.open.ask{background:#fff;animation:ask .9s infinite alternate}
+@keyframes ask{to{scale:1.09}}
+#left>*{color:#6d6080}
+#left .ok{color:var(--c)}
+#left .ok b{animation:hop .5s}
+
+#ctl{grid-area:ctl;display:flex;flex-wrap:wrap;gap:8px;padding-top:6px}
+#ctl button{flex:1 1 auto;padding:0 10px;white-space:nowrap}
+#snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}
+#next.go{background:var(--ink);color:#fff}
+#lens{position:fixed;z-index:20;left:0;top:0;width:104px;height:96px;margin:-48px 0 0 -52px;border-radius:46%/50%;color:#fff;border:5px solid #fff;box-shadow:0 5px 0 #0003;background:var(--c);display:grid;place-content:center;justify-items:center;font-size:38px;font-weight:600;line-height:1;pointer-events:none;scale:0;transition:scale .15s}
+#lens.on{scale:1}
+#lens i{display:grid;grid-template-columns:repeat(5,9px);gap:3px;margin-top:5px}
+#lens u{width:9px;height:9px;border-radius:50%;background:#fff}
+
+dialog{border:0;border-radius:22px;padding:20px;width:min(340px,92vw);background:var(--paper);color:var(--ink);box-shadow:0 8px 0 #0003}
+dialog::backdrop{background:#2a1747aa}
+dialog h2{margin:0 0 12px;font-size:22px;font-weight:600}
+dialog label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+dialog input{width:120px;height:52px;font-size:28px;text-align:center;border:3px solid var(--ink);border-radius:14px;background:#fff}
+#err{color:#b3200a;min-height:46px;margin:0}
+#sign{margin-bottom:14px}
+dialog div{display:flex;gap:8px}dialog div button{flex:1;background:#ffdf8a}dialog #use{background:var(--ink);color:#fff}
+
+@media(min-width:860px){
+ body{grid-template:"top aba" auto "msg aba" auto "ctl aba" auto ". aba" minmax(0,1fr)/minmax(260px,340px) minmax(0,640px);gap:16px 28px;padding:20px 24px 28px}
+ header{display:block}h1{font-size:44px;margin-bottom:18px}
+ #ops{margin-bottom:12px}#ops button{flex:1 1 auto;min-height:52px}
+ #lvls button{width:54px;min-height:56px}
+ #msg{font-size:24px;min-height:200px;padding:16px 20px;flex-direction:column;align-items:stretch;justify-content:space-between}
+ #frame{min-height:480px}
+ .plate.r>*{font-size:42px}
+}
+@media(max-width:700px){h1,#ops span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}header{flex-wrap:nowrap;gap:10px}#ops,#lvls{gap:4px}#ops{flex:3.4}#lvls{flex:5}#ops button,#lvls button{flex:1;width:auto;padding:0}}
+@media(max-width:560px){#msg{font-size:17px;min-height:80px;gap:10px;padding:8px 10px 8px 14px}#go{padding:0 10px}#ctl{gap:6px}#ctl button{padding:0 7px;min-width:44px;font-size:16px}#ctl .t{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+@media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Math magic abacus</h1>
+ <div id="ops" role="group" aria-label="Kind of sum"><button id="op-add" data-op="add" aria-label="Add">+<span> Add</span></button><button id="op-sub" data-op="sub" aria-label="Take away">−<span> Take away</span></button><button id="op-mix" data-op="mix" aria-label="Mix of both">+ −<span> Mix</span></button></div>
+ <div id="lvls" role="group" aria-label="Level"></div>
+</header>
+<div id="msg"><p id="say" aria-live="polite" aria-atomic="true"></p><button id="go">Show me</button></div>
+<main id="frame">
+ <div class="plate" id="sum"></div>
+ <div class="r names"><span></span><span>Hundreds</span><span>Tens</span><span>Ones</span></div>
+ <div class="r" id="win"><span></span></div>
+ <div class="r foot"><span></span>
+  <button class="open" data-c="0"></button><button class="open" data-c="1"></button><button class="open" data-c="2"></button>
+ </div>
+ <div class="plate r" id="left"></div>
+</main>
+<div id="ctl">
+ <button id="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg> <span class="t">Undo</span></button>
+ <button id="again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5"/></svg> <span class="t">Start again</span></button>
+ <button id="own">My own sum</button>
+ <button id="snd" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="on" d="M17 9a4 4 0 0 1 0 6"/><path class="off" d="m17 10 4 4m0-4-4 4"/></svg> <span class="t">Sound</span></button>
+ <button id="next">New sum</button>
+</div>
+<div id="lens" aria-hidden="true"></div>
+<svg id="hand" viewBox="0 0 48 56" aria-hidden="true"><path d="M18 7a5 5 0 0 1 10 0v18l11 3c4 1 6 4 5 8l-2 9c-1 5-4 8-9 8H22c-4 0-6-2-8-5L5 35c-2-4 3-7 6-4l7 7z"/></svg>
+<dialog id="dlg" aria-labelledby="dt">
+ <form id="form" novalidate>
+  <h2 id="dt">Type your own sum</h2>
+  <div id="sign" role="group" aria-label="Add or take away"><button type="button" id="sg-add" data-op="add">+ Add</button><button type="button" id="sg-sub" data-op="sub">− Take away</button></div>
+  <label for="na">Start with <input id="na" type="text" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="err"></label>
+  <label for="nb"><span id="nbl">Take away</span> <input id="nb" type="text" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="err"></label>
+  <p id="err" aria-live="polite"></p>
+  <div><button type="button" id="shut">Cancel</button><button id="use">Use this sum</button></div>
+ </form>
+</dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i), NAME=['hundred','ten','one'], VAL=[100,10,1], WIN=5;
+const LEVELS={
+ add:['Add','Make a ten','Hundreds','Carry twice','Carry, then carry again'],
+ sub:['Take away','Open a ten','Hundreds','Open twice','No tens at all'],
+ mix:['Easy mix','Tens','Hundreds','Twice','Tricky ones']};
+const digits=n=>[Math.floor(n/100),Math.floor(n/10)%10,n%10];
+const many=(n,c)=>n+' '+NAME[c]+(n===1?'':'s');
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+
+/* S.cols[c] is a list of strands. A strand has n beads, and its top k beads are not part of the number:
+   in a take-away sum they have been taken away, in an adding sum they still wait to be added.
+   Taking away: a second strand appears when a ten (or a hundred) is opened into that place.
+   Adding: the first strand is the first number, the second strand is the number to add. */
+let S, hist=[], drag=null, H=0, B=0, lensT=0, idleT=0, demo=0, back=null, run=0, busy=false;
+let P={level:1,op:'mix',stars:[0,0,0,0,0],add:[0,0,0,0,0],mix:[0,0,0,0,0],sound:true}, lastOps='';
+try{const p=JSON.parse(localStorage.getItem('math-magic-abacus'));if(p&&p.stars)P={...P,...p}}catch(e){}
+const save=()=>{try{localStorage.setItem('math-magic-abacus',JSON.stringify(P))}catch(e){}};
+
+const total=c=>S.cols[c].reduce((t,s)=>t+s.n,0), taken=c=>S.cols[c].reduce((t,s)=>t+s.k,0);
+const adding=()=>S.op==='add', answer=()=>adding()?S.a+S.b:S.a-S.b, starList=()=>P.op==='sub'?P.stars:P[P.op];
+const left=c=>total(c)-taken(c), more=c=>adding()?taken(c):digits(S.b)[c]-taken(c), short=c=>left(c)<more(c);
+
+/* ---------- sums ---------- */
+function makeSum(l,op){
+ for(;;){
+  const add=op==='add',a=l<3?rand(add?11:21,add?88:99):rand(add?101:201,add?888:999),b=l<3?rand(11,add?99-a:a-1):rand(101,add?999-a:a-1);
+  const [,at,ao]=digits(a),[,bt,bo]=digits(b);
+  if(S&&a===S.a||bo===0)continue;
+  const o=add?ao+bo>9:ao<bo, t=add?at+bt+(o?1:0)>9:at-(o?1:0)<bt, chain=add?at+bt===9:at===0;
+  if(l===1&&!o&&!t || l===2&&o&&!(add&&t) || l===3&&!chain&&o!==t || l===4&&!chain&&o&&t || l===5&&chain&&o)return[a,b];
+ }
+}
+function start(op,a,b,own,step){
+ demo=step||0;run++;busy=false;$('win').classList.remove('slow');handOff();look();
+ const N=digits(b);
+ S={op,a,b,own:!!own,won:false,carry:[0,0,0],cols:digits(a).map((n,c)=>op==='add'&&N[c]?[{n,k:0},{n:N[c],k:N[c]}]:[{n,k:0}])};hist=[];
+ document.querySelectorAll('.open').forEach(b=>{const c=+b.dataset.c;
+  b.innerHTML=op==='add'?ARROW.replace('M4 12h15M13 6l6 6-6 6','M20 12H5M11 6l-6 6 6 6')+' Carry':'Open '+ARROW;
+  b.setAttribute('aria-label',op==='add'?'Carry ten '+NAME[c]+'s across to make one '+NAME[c-1]:'Open one '+NAME[c]+' into ten '+NAME[c+1]+'s')});
+ els.forEach((c,i)=>{c.flat().forEach(e=>e.remove());els[i]=[]});
+ sync();render();
+}
+const ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+/* In the mix the sign is random, but never the same three times running. */
+function fresh(){
+ let op=P.op;
+ if(op==='mix'){op=Math.random()<.5?'add':'sub';if(lastOps===op+op)op=op==='add'?'sub':'add';lastOps=(lastOps+op).slice(-6)}
+ start(op,...makeSum(P.level,op));
+ if(!P[SEEN[op]])lesson(1);
+}
+const SEEN={sub:'seen',add:'seenAdd'};
+
+/* ---------- drawing ---------- */
+const cols=NAME.map((n,c)=>{const d=document.createElement('div');d.className='col';d.tabIndex=0;d.setAttribute('role','slider');
+ d.setAttribute('aria-orientation','vertical');d.setAttribute('aria-label',n+'s taken away');d.setAttribute('aria-valuemin',0);$('win').append(d);return d});
+const els=[[],[],[]], rods=[[],[],[]];
+const centre=(c,s)=>{const w=cols[c].clientWidth;return S.cols[c].length<2?w/2:w*(s?.75:.25)};
+const wide=c=>{const w=cols[c].clientWidth;return S.cols[c].length<2?Math.min(w*.84,B*2.5):Math.min(w*.47,B*2.3)};
+const beadY=(st,i)=>i>=st.n-st.k?(st.n-1-i+.5)*B+4:H-(i+.5)*B-4;
+
+function sync(from){
+ S.cols.forEach((sts,c)=>{
+  while(els[c].length>sts.length)els[c].pop().forEach(e=>e.remove());
+  sts.forEach((st,s)=>{
+   const L=els[c][s]||=[];
+   while(L.length>st.n)L.pop().remove();
+   while(L.length<st.n){
+    const e=document.createElement('div');e.className='bead b'+c;e.textContent=VAL[c];
+    if(from&&from.c===c){e.style.translate=from.x+'px '+from.y+'px';e.style.scale=.3;e.style.zIndex=6;e.style.transitionDelay=(from.delay??L.length*45)+'ms';setTimeout(()=>{e.style.transitionDelay='';e.style.zIndex=''},from.delay?from.delay+300:900)}
+    cols[c].append(e);L.push(e);
+   }
+  });
+  while(rods[c].length>sts.length)rods[c].pop().remove();
+  while(rods[c].length<sts.length){const r=document.createElement('div');r.className='rod'+(rods[c].length?' x'+c:'');cols[c].prepend(r);rods[c].push(r)}
+ });
+ if(from){void $('win').offsetWidth;els[from.c].flat().forEach(e=>e.style.scale='')}
+ place();
+}
+/* beads are as big as the fullest rod allows */
+function measure(){H=$('win').clientHeight;B=Math.min(H/(Math.max(5,...S.cols.flat().map(s=>s.n))+1.6),60)}
+function place(){
+ measure();
+ S.cols.forEach((sts,c)=>sts.forEach((st,s)=>{
+  const x=centre(c,s),w=wide(c);rods[c][s].style.left=x+'px';rods[c][s].className='rod'+(s&&!adding()?' x'+c:'');
+  els[c][s].forEach((e,i)=>{
+   e.style.width=w+'px';e.style.height=B*.95+'px';e.style.fontSize=Math.min(B*.6,w*.42)+'px';
+   e.style.translate=(x-w/2)+'px '+(beadY(st,i)-B/2)+'px';
+   e.classList.toggle('gone',i>=st.n-st.k);
+  });
+ }));
+}
+function render(note){
+ const A=digits(S.a),N=digits(S.b),add=adding();
+ const row=(sign,f)=>'<div class="r plate" style="padding:0"><span>'+sign+'</span>'+[0,1,2].map(c=>'<span>'+f(c)+'</span>').join('')+'</div>';
+ const has=(n,c)=>c===2||n>=VAL[c];
+ $('sum').innerHTML=row('',c=>add?(S.carry[c]?'<small class="up">+1</small>':'')+(has(S.a,c)?A[c]:''):!has(S.a,c)?'':total(c)===A[c]?A[c]:'<s>'+A[c]+'</s>'+total(c))
+  +row(add?'+':'−',c=>!has(S.b,c)?'':N[c]+(N[c]?'<small>'+(more(c)?more(c)<N[c]?more(c)+' more':'':'done')+'</small>':''));
+ $('left').innerHTML='<span>=</span>'+[0,1,2].map(c=>{
+  const ok=S.won&&(c===2||answer()>=VAL[c]),shown=S.won?ok:has(S.a,c)||add&&(has(S.b,c)||left(c)>0);
+  return '<span class="b'+c+(ok||!S.won&&N[c]&&!more(c)&&left(c)<10?' ok':'')+'">'+(shown?'<b>'+left(c)+'</b>'+(add?'':'<small>left</small>'):'')+'</span>'}).join('');
+ cols.forEach((d,c)=>{const m=N[c]-more(c);d.setAttribute('aria-label',NAME[c]+'s '+(add?'added':'taken away'));d.setAttribute('aria-valuemax',N[c]);d.setAttribute('aria-valuenow',m);d.setAttribute('aria-valuetext',m+' of '+many(N[c],c)+(add?' added, ':' taken away, ')+left(c)+(add?' in all':' left'))});
+
+ const h=hint();
+ document.querySelectorAll('.open').forEach(b=>b.classList.toggle('ask',!demo&&!!h.ask&&h.at===+b.dataset.c));
+ cols.forEach((d,c)=>d.classList.toggle('now',!demo&&h.at===c));
+ const stars=starList();
+ if(!h.text&&!S.won){
+  S.won=true;
+  if(!S.own){stars[P.level-1]=Math.min(WIN,stars[P.level-1]+1);save()}
+  els.flat(2).forEach((e,i)=>{setTimeout(()=>{e.classList.add('hop');setTimeout(()=>e.classList.remove('hop'),520)},i*40)});
+  tune();return render();
+ }
+ const up=S.won&&!S.own&&stars[P.level-1]>=WIN&&P.level<5, L=LESSON[S.op], N1=LEVELS[P.op];
+ $('say').textContent=demo?L[demo-1].say:S.won?answer()+(add?' in all, so '+S.a+' + ':' left, so '+S.a+' − ')+S.b+' = '+answer()+'. Well done!'+(up?' You are ready for level '+(P.level+1)+'.':''):note||h.text;
+
+ $('go').textContent=!demo?'Show me':demo===L.length?'Your turn':'Next';$('go').classList.toggle('next',!!demo);$('go').classList.toggle('wait',busy);
+ arm();
+ $('next').textContent=up?'Next level':S.won?'Next sum':'New sum';$('next').classList.toggle('go',S.won&&!demo);
+ document.querySelectorAll('#ops button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.op===P.op));
+ $('lvls').innerHTML=N1.map((n,i)=>'<button id="lv'+(i+1)+'" data-l="'+(i+1)+'" title="'+n+'" aria-label="Level '+(i+1)+': '+n+', '+stars[i]+' of '+WIN+' done" aria-pressed="'+(!S.own&&P.level===i+1)+'">'+(i+1)+'<i>'+[0,1,2,3,4].map(k=>'<u'+(k<stars[i]?' class="on"':'')+'></u>').join('')+'</i></button>').join('');
+ $('snd').setAttribute('aria-pressed',P.sound);
+}
+/* What to do next. The child only hears "open a ten" after running out of ones. */
+function hint(){
+ if(adding()){
+  for(const c of[2,1,0]){
+   const w=more(c),n=left(c);
+   if(w>0)return{at:c,text:!hist.length?'You have '+S.a+'. Add '+S.b+'. First, slide '+many(w,c)+' down.':w<digits(S.b)[c]?'Good. Slide down '+w+' more.':'Now slide '+many(w,c)+' down.'};
+   if(n>9)return{at:c,ask:true,text:n+' '+NAME[c]+'s! Ten '+NAME[c]+'s make 1 '+NAME[c-1]+'. Carry them across!'};
+  }
+  return{};
+ }
+ for(const c of[2,1,0]){
+  const r=more(c);if(r<=0)continue;
+  if(left(c)>0)return{at:c,text:!hist.length?'You have '+S.a+'. Take away '+S.b+'. First, slide '+many(r,c)+' up.':taken(c)?'Good. Slide up '+r+' more.':'Now slide '+many(r,c)+' up.'};
+  const out=taken(c)?'No '+NAME[c]+'s left, but you need '+r+' more. ':'There are no '+NAME[c]+'s here, and you need '+r+'. ';
+  if(left(c-1)>0)return{at:c-1,ask:true,text:out+'Open a '+NAME[c-1]+'!'};
+  return{at:0,ask:true,text:out+'No tens to open, so open a hundred first.'};
+ }
+ return{};
+}
+
+/* ---------- moves ---------- */
+const keep=()=>{hist.push(JSON.stringify({cols:S.cols,carry:S.carry}))};
+function take(c,s,n){
+ if(adding()){place();return S.won||render(more(c)?'Those are in already. Slide the top '+NAME[c]+'s down.':'')}
+ const r=more(c),st=S.cols[c][s];n=Math.min(n,st.n-st.k);
+ if(S.won||n<1)return place();
+ if(r<1){place();return render(digits(S.b)[c]?'That is enough. You took away all '+many(digits(S.b)[c],c)+'.':'No '+NAME[c]+'s to take away in this sum.')}
+ keep();st.k+=Math.min(n,r);clack(c);place();render();
+}
+function giveBack(c,s,n){
+ const st=S.cols[c][s];if(S.won||!st.k)return place();
+ keep();st.k-=Math.min(n,st.k);clack(c);place();render();
+}
+function open(c,s,i,at){
+ let no='';
+ if(S.won)return place();
+ if(left(c)<1)no='There are no '+NAME[c]+'s to open.'+(c===1&&left(0)>0&&short(2)?' Open a hundred first.':'');
+ else if(!(c===1?short(2):left(1)<more(1)+(short(2)?1:0)))no='You have enough '+NAME[c+1]+'s. You do not need to open a '+NAME[c]+'.';
+ if(no){place();return render(no)}
+ if(s==null){s=S.cols[c].findIndex(q=>q.n>q.k);i=S.cols[c][s].n-S.cols[c][s].k-1}
+ const st=S.cols[c][s],e=els[c][s][i],r=e.getBoundingClientRect(),o=cols[c+1].getBoundingClientRect();
+ keep();els[c][s].splice(i,1);e.remove();st.n--;
+ const to=S.cols[c+1];
+ if(to[0].n===0)to[0].n=10;else to.push({n:10,k:0});
+ burst();sync({c:c+1,x:(at?at.x:r.left)-o.left-(at?20:0),y:(at?at.y:r.top)-o.top-(at?14:0)});
+ render('1 '+NAME[c]+' is 10 '+NAME[c+1]+'s. Now you have '+many(left(c+1),c+1)+' to use.');
+}
+
+/* Adding: ten beads fly to the next rod and become one bead there. */
+function pack(c){
+ if(S.won||!c)return place();
+ if(left(c)<10){place();return render('You need 10 '+NAME[c]+'s to make a '+NAME[c-1]+'. You have '+left(c)+'.')}
+ keep();let need=10;const away=[],slow=$('win').classList.contains('slow');
+ S.cols[c].forEach((st,s)=>{const f=st.n-st.k,m=Math.min(f,need);away.push(...els[c][s].splice(f-m,m));st.n-=m;need-=m});
+ const to=S.cols[c-1][0];to.n++;S.carry[c-1]++;measure();
+ const x=centre(c-1,0)-wide(c-1)/2,y=beadY(to,to.n-1)-B/2,gap=cols[c-1].getBoundingClientRect().left-cols[c].getBoundingClientRect().left;
+ burst();sync({c:c-1,x,y,delay:slow?750:230});
+ away.forEach(e=>{e.classList.remove('hot','grp');e.style.zIndex=6;e.style.translate=(gap+x)+'px '+y+'px';e.style.scale=.5;setTimeout(()=>e.remove(),slow?950:300)});
+ render('10 '+NAME[c]+'s made 1 '+NAME[c-1]+'. '+(left(c)?many(left(c),c)+(left(c)===1?' stays':' stay')+' here.':'No '+NAME[c]+'s stay here.'));
+}
+const cross=(c,s,i,at)=>adding()?pack(c):open(c,s,i,at);
+
+/* ---------- the lesson, and the helping hand ---------- */
+const LESSON={add:[
+ {say:'The beads at the bottom show 27. That is 2 tens and 7 ones.',look:'win'},
+ {say:'We want to add 15. Those beads wait at the top: 1 ten and 5 ones.',look:'sum'},
+ {say:'Start with the ones. Slide all 5 down to join the others.',go:()=>showDown(2,1,5)},
+ {say:'Now there are 12 ones. That is too many for one place!',look:'left'},
+ {say:'Ten ones make 1 ten. Carry them across to the tens!',go:()=>showPack(2)},
+ {say:'2 ones stay. Next, slide the ten down.',go:()=>showDown(1,1,1)},
+ {say:'Count them all: 4 tens and 2 ones. The answer is 42!',look:'left'}
+],sub:[
+ {say:'This abacus shows 43. That is 4 tens and 3 ones.',look:'win'},
+ {say:'We want to take away 26. That is 2 tens and 6 ones.',look:'sum'},
+ {say:'Start with the ones. Slide them up to take them away. 1, 2, 3!',go:()=>showSlide(2,0,3)},
+ {say:'Oh! No ones left. We took 3, but we need 6. So 3 more.',look:'sum'},
+ {say:'Carry one ten across. A ten is 10 ones, so it opens up!',go:()=>showCarry(1)},
+ {say:'Now slide up 3 more. That makes 6 ones.',go:()=>showSlide(2,1,3)},
+ {say:'Next, the tens. Slide 2 up.',go:()=>showSlide(1,0,2)},
+ {say:'Count what is left: 1 ten and 7 ones. The answer is 17!',look:'left'}
+]};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const look=id=>['win','sum','left'].forEach(i=>$(i).classList.toggle('look',i===id));
+const spot=(c,s,y)=>{const o=cols[c].getBoundingClientRect();return[o.left+centre(c,s),o.top+y]};
+let nudges=[];
+const handOff=()=>{nudges.forEach(clearTimeout);nudges=[];$('hand').classList.remove('on')};
+/* put the hand at a spot, or slide it there in ms, in step with the bead */
+function hand(at,ms){const h=$('hand');void h.getBoundingClientRect();h.style.transition='opacity .2s'+(ms?',transform '+ms+'ms ease-in-out':'');h.style.transform='translate('+at[0]+'px,'+at[1]+'px)';h.classList.add('on');void h.getBoundingClientRect()}
+async function showSlide(c,s,n){
+ const me=run,st=S.cols[c][s],i=st.n-st.k-n;
+ const to=spot(c,s,beadY({n:st.n,k:st.k+n},i));
+ hand(spot(c,s,beadY(st,i)));await wait(600);if(me!==run)return;
+ hand(to,900); $('win').classList.add('slow');take(c,s,n);await wait(1300);if(me!==run)return;
+ $('win').classList.remove('slow');handOff();
+}
+async function showDown(c,s,n){
+ const me=run,st=S.cols[c][s],i=st.n-st.k+n-1,to=spot(c,s,beadY({n:st.n,k:st.k-n},i));
+ hand(spot(c,s,beadY(st,i)));await wait(600);if(me!==run)return;
+ hand(to,900);$('win').classList.add('slow');giveBack(c,s,n);await wait(1300);if(me!==run)return;
+ $('win').classList.remove('slow');handOff();
+}
+async function showPack(c){
+ const me=run,st=S.cols[c][0],y=beadY(st,st.n-st.k-1);
+ hand(spot(c,0,y));await wait(600);if(me!==run)return;
+ hand(spot(c-1,0,y),900);$('win').classList.add('slow');pack(c);await wait(1500);if(me!==run)return;
+ $('win').classList.remove('slow');handOff();
+}
+async function showCarry(c){
+ const me=run,st=S.cols[c][0],i=st.n-st.k-1,e=els[c][0][i],y=beadY(st,i),a=spot(c,0,y),b=spot(c+1,0,y);
+ hand(a);await wait(600);if(me!==run)return;
+ hand(b,900); $('win').classList.add('slow');e.classList.add('hot');e.style.translate=(centre(c,0)-e.offsetWidth/2+b[0]-a[0])+'px '+(y-B/2)+'px';
+ await wait(1000);if(me!==run)return;
+ $('win').classList.remove('slow');open(c,0,i,{x:b[0],y:b[1]});await wait(900);if(me===run)handOff();
+}
+async function lesson(n){
+ if(n===1){back=[S.op,S.a,S.b,S.own];P[SEEN[S.op]]=true;save();adding()?start('add',27,15,true,1):start('sub',43,26,true,1)}
+ demo=n;const l=LESSON[S.op][n-1],me=run;busy=!!l.go;look(l.look);render();
+ if(l.go){await l.go();if(me!==run)return;busy=false;render()}
+}
+/* After 5 quiet seconds a hand shows the next move, for a child who cannot read the words yet. */
+function arm(){clearTimeout(idleT);idleT=setTimeout(nudge,5000)}
+function nudge(){
+ arm();if(!S||demo||drag||S.won||$('dlg').open||document.hidden)return;
+ const h=hint(),c=h.at,down=adding()&&!h.ask,s=S.cols[c].findIndex(q=>down?q.k:q.n>q.k),st=S.cols[c][s],i=st.n-st.k-(down?0:1),y=beadY(st,i),a=spot(c,s,y);
+ const to=h.ask?spot(c+(adding()?-1:1),0,y):spot(c,s,beadY({n:st.n,k:st.k+(down?-1:1)},i));
+ handOff();hand(a);nudges=[setTimeout(()=>hand(to,1100),500),setTimeout(handOff,2000)];
+}
+
+/* ---------- fingers and mouse ---------- */
+function lens(c,n,x,y){
+ const l=$('lens');clearTimeout(lensT);l.className='b'+c+' on';
+ l.innerHTML=VAL[c]*n+(n===1&&c<2?'<i>'+'<u></u>'.repeat(10)+'</i>':'');
+ l.style.translate=Math.max(56,Math.min(innerWidth-56,x))+'px '+Math.max(52,y-B/2-66)+'px';
+}
+const lensOff=()=>{lensT=setTimeout(()=>$('lens').classList.remove('on'),350)};
+function grab(c,ev){
+ const o=cols[c].getBoundingClientRect(),x=ev.clientX-o.left,y=ev.clientY-o.top;let best=null;
+ S.cols[c].forEach((st,s)=>{for(let i=0;i<st.n;i++){const d=Math.abs(beadY(st,i)-y)+Math.abs(centre(c,s)-x)*3;if(!best||d<best.d)best={d,s,i}}});
+ return best;
+}
+const reached=(c,x)=>adding()?x<cols[c-1].getBoundingClientRect().right:x>cols[c+1].getBoundingClientRect().left;
+const slack=st=>H-8-st.n*B;
+function lift(){
+ const{c,s,i,free}=drag,st=S.cols[c][s],m=st.n-st.k,L=els[c][s];
+ return free?L.slice(i,m):L.slice(m,i+1);
+}
+function endDrag(){els.flat(2).forEach(e=>e.classList.remove('hot','grp'));cols.forEach(d=>d.classList.remove('over'));lensOff();drag=null}
+cols.forEach((d,c)=>{
+ d.addEventListener('pointerdown',ev=>{
+  if(drag||ev.button||demo)return;
+  arm();handOff();
+  const g=grab(c,ev);if(!g){render();return}
+  const st=S.cols[c][g.s];
+  drag={c,s:g.s,i:g.i,free:g.i<st.n-st.k,x:ev.clientX,y:ev.clientY,id:ev.pointerId,mode:'',by:0};
+  try{d.setPointerCapture(ev.pointerId)}catch(e){}
+  els[c][g.s][g.i].classList.add('hot');
+  const r=d.getBoundingClientRect();lens(c,1,r.left+centre(c,g.s),r.top+beadY(st,g.i));
+ });
+ d.addEventListener('pointermove',ev=>{
+  if(!drag||drag.id!==ev.pointerId)return;
+  const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y,st=S.cols[c][drag.s],hot=els[c][drag.s][drag.i],w=d.clientWidth,dir=adding()?-1:1,next=cols[c+dir];
+  if(!drag.mode&&Math.hypot(dx,dy)<9)return;
+  if(drag.free&&next&&!S.won&&(dir*dx>Math.abs(dy)&&(!drag.mode||dir*dx>w*.4))&&drag.mode!=='carry'){place();drag.mode='carry';lift().forEach(e=>e.classList.remove('grp'))}
+  drag.mode||='slide';
+  const x0=centre(c,drag.s)-hot.offsetWidth/2,y0=beadY(st,drag.i)-B/2;
+  if(drag.mode==='carry'){
+   hot.classList.add('hot');hot.style.translate=(x0+dx)+'px '+(y0+dy)+'px';
+   next.classList.toggle('over',reached(c,ev.clientX));
+   lens(c,adding()&&left(c)>9?10:1,ev.clientX,ev.clientY);return;
+  }
+  drag.by=drag.free?adding()?0:Math.max(0,Math.min(slack(st),-dy)):Math.max(0,Math.min(slack(st),dy));
+  const group=lift(),first=drag.free?drag.i:st.n-st.k;
+  group.forEach((e,j)=>{if(e!==hot)e.classList.add('grp');e.style.translate=x0+'px '+(beadY(st,first+j)-B/2+(drag.free?-drag.by:drag.by))+'px'});
+  lens(c,group.length,ev.clientX,ev.clientY);
+ });
+ d.addEventListener('pointerup',ev=>{
+  if(!drag||drag.id!==ev.pointerId)return;
+  const g=drag,n=lift().length,st=S.cols[c][g.s];endDrag();
+  if(g.mode==='carry'){if(reached(c,ev.clientX))cross(c,g.s,g.i,{x:ev.clientX,y:ev.clientY});else place();return}
+  if(g.mode==='slide'&&g.by<Math.min(30,slack(st)*.4))return place();
+  (g.free?take:giveBack)(c,g.s,g.mode?n:1);
+ });
+ d.addEventListener('pointercancel',()=>{if(drag){endDrag();place()}});
+ d.addEventListener('keydown',ev=>{
+  if(demo)return;handOff();
+  const s=S.cols[c].findIndex(q=>q.n>q.k),k=S.cols[c].findLastIndex(q=>q.k>0);
+  if(ev.key==='ArrowUp'&&!adding())s<0?render():take(c,s,1);
+  else if(ev.key==='ArrowDown')k<0||giveBack(c,k,1);
+  else if(ev.key==='ArrowRight'&&c<2&&!adding())open(c);
+  else if(ev.key==='ArrowLeft'&&c&&adding())pack(c);
+  else return;
+  ev.preventDefault();
+ });
+});
+
+/* ---------- sound ---------- */
+let ac;
+function beep(f,t,len,type){
+ if(!P.sound)return;
+ try{ac||=new(window.AudioContext||webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),z=ac.currentTime+t;
+ o.type=type||'triangle';o.frequency.setValueAtTime(f,z);g.gain.setValueAtTime(.18,z);g.gain.exponentialRampToValueAtTime(.001,z+len);o.connect(g).connect(ac.destination);o.start(z);o.stop(z+len)}catch(e){}
+}
+const clack=c=>beep([300,420,560][c],0,.08), burst=()=>{for(let i=0;i<10;i++)beep(420+i*45,i*.045,.07)}, tune=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.1+i*.12,.25));
+
+/* ---------- buttons ---------- */
+document.querySelectorAll('.open').forEach(b=>b.onclick=()=>cross(+b.dataset.c));
+$('go').onclick=()=>{
+ if(!demo)lesson(1);
+ else if(busy)return;
+ else if(demo<LESSON[S.op].length)lesson(demo+1);
+ else back?start(...back):fresh();
+};
+$('undo').onclick=()=>{if(S.won||demo)return render();if(!hist.length)return render('Nothing to undo yet.');const q=JSON.parse(hist.pop());S.cols=q.cols;S.carry=q.carry;sync();render()};
+$('again').onclick=()=>start(S.op,S.a,S.b,S.own);
+$('next').onclick=()=>{if($('next').textContent==='Next level'){P.level++;save()}fresh()};
+$('lvls').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;P.level=+b.dataset.l;save();fresh();$(b.id).focus()};
+$('ops').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;P.op=b.dataset.op;lastOps='';save();fresh()};
+$('snd').onclick=()=>{P.sound=!P.sound;save();$('snd').setAttribute('aria-pressed',P.sound);clack(2)};
+let ownOp='add';
+const setSign=op=>{ownOp=op;$('nbl').textContent=op==='add'?'Add':'Take away';$('err').textContent='';for(const o of['add','sub'])$('sg-'+o).setAttribute('aria-pressed',o===op)};
+$('sign').onclick=ev=>{const b=ev.target.closest('button');if(b)setSign(b.dataset.op)};
+$('own').onclick=()=>{setSign(S.op);$('na').value=S.a;$('nb').value=S.b;$('err').textContent='';$('dlg').showModal();$('na').select()};
+$('shut').onclick=()=>$('dlg').close();
+$('form').oninput=()=>$('err').textContent='';
+$('form').onsubmit=ev=>{
+ ev.preventDefault();const a=$('na').value.trim(),b=$('nb').value.trim(),ok=/^\d{1,3}$/;
+ if(!ok.test(a)||!ok.test(b))$('err').textContent='Type a number from 0 to 999 in both boxes.';
+ else if(ownOp==='add'&&+a+ +b>999)$('err').textContent='The answer must be 999 or less.';
+ else if(ownOp==='sub'&&+a<+b)$('err').textContent='Start with the bigger number.';
+ else if(+b===0)$('err').textContent=(ownOp==='add'?'Add':'Take away')+' at least 1.';
+ else{$('dlg').close();start(ownOp,+a,+b,true)}
+};
+const ro=new ResizeObserver(()=>{if(S&&!drag)place()});ro.observe($('win'));
+
+const boot=d=>{
+ if(d&&d.S&&d.S.carry){start(d.S.op,d.S.a,d.S.b,d.S.own);S=d.S;hist=d.hist||[];sync();render()}else fresh();
+};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>demo?{}:{S,hist});
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
